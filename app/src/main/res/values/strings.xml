@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">TicTacToW</string>
+    <string name="admob_app_id">ca-app-pub-372488406314893~9661467286</string>
+    <string name="admob_banner_unit_id">ca-app-pub-372488406314893/2290731388</string>
+</resources>
