@@ -1,12 +1,12 @@
 package com.bytespath.tictactow
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Refresh
@@ -51,6 +51,10 @@ fun TicTacToeGameScreen(
     var gameEnded by remember { mutableStateOf(false) }
     var showWinDialog by remember { mutableStateOf(false) }
     
+    // Initialize to true so the AdView is created and starts loading immediately
+    var isTopBannerVisible by remember { mutableStateOf(true) }
+    var isBottomBannerVisible by remember { mutableStateOf(true) }
+
     val context = LocalContext.current
     var mInterstitialAd by remember { mutableStateOf<InterstitialAd?>(null) }
 
@@ -58,7 +62,7 @@ fun TicTacToeGameScreen(
         // Using Test ID for Interstitial
         loadInterstitialAd(
             context,
-            "ca-app-pub-3940256099942544/1033173712", 
+            "ca-app-pub-3940256099942544/1033173712",
             onAdLoaded = { mInterstitialAd = it },
             onAdFailedToLoad = { mInterstitialAd = null }
         )
@@ -84,8 +88,8 @@ fun TicTacToeGameScreen(
     val targetRotation = if (isTwoPlayerMode && currentPlayer == "O" && !isSinglePlayer) 180f else 0f
     val rotation by animateFloatAsState(targetValue = targetRotation, animationSpec = tween(500))
 
-    // Official Google Test Ad Unit ID for Banners
-    val bannerAdUnitId = "ca-app-pub-3940256099942544/6300978111"
+    // Production Banner Ad Unit ID
+    val bannerAdUnitId = "ca-app-pub-3724884063614893/2290731388"
 
     fun checkWinner(board: List<String>): String? {
         val winPatterns = listOf(
@@ -137,7 +141,7 @@ fun TicTacToeGameScreen(
         var bestScore = Int.MIN_VALUE
         var move = -1
         val boardMutable = currentBoard.toMutableList()
-        
+
         // First move optimization
         if (currentBoard.count { it.isEmpty() } >= 8) {
             if (currentBoard[4].isEmpty()) return 4
@@ -188,19 +192,18 @@ fun TicTacToeGameScreen(
     // Computer Logic
     LaunchedEffect(currentPlayer) {
         if (isSinglePlayer && currentPlayer == "O" && !gameEnded) {
-            delay(500) 
-            
+            delay(500)
+
             val bestMove = getBestMove(board)
-            
+
             if (bestMove != -1) {
                 val newBoard = board.toMutableList()
                 newBoard[bestMove] = "O"
                 board = newBoard
-                
+
                 val winSymbol = checkWinner(board)
                 if (winSymbol != null) {
-                    winner = actualPlayer2Name 
-                    gameEnded = true
+                    winner = actualPlayer2Name
                     showWinDialog = true
                     onGameEnd(actualPlayer2Name)
                 } else if (board.none { it.isEmpty() }) {
@@ -280,14 +283,20 @@ fun TicTacToeGameScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 // Top Banner Ad Container
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(60.dp)
-                        .background(cardBg.copy(alpha = 0.5f), RoundedCornerShape(8.dp)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    BannerAdView(adUnitId = bannerAdUnitId)
+                AnimatedVisibility(visible = isTopBannerVisible) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(60.dp)
+                            .background(cardBg.copy(alpha = 0.5f), RoundedCornerShape(8.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        BannerAdView(
+                            adUnitId = bannerAdUnitId,
+                            onAdLoaded = { isTopBannerVisible = true },
+                            onAdFailed = { isTopBannerVisible = false }
+                        )
+                    }
                 }
                 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -376,14 +385,20 @@ fun TicTacToeGameScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 // Bottom Banner Ad Container
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(60.dp)
-                        .background(cardBg.copy(alpha = 0.5f), RoundedCornerShape(8.dp)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    BannerAdView(adUnitId = bannerAdUnitId)
+                AnimatedVisibility(visible = isBottomBannerVisible) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(60.dp)
+                            .background(cardBg.copy(alpha = 0.5f), RoundedCornerShape(8.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        BannerAdView(
+                            adUnitId = bannerAdUnitId,
+                            onAdLoaded = { isBottomBannerVisible = true },
+                            onAdFailed = { isBottomBannerVisible = false }
+                        )
+                    }
                 }
                 
                 Spacer(modifier = Modifier.height(16.dp))

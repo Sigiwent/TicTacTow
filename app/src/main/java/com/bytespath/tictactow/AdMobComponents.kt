@@ -17,7 +17,7 @@ import com.google.android.gms.ads.interstitial.InterstitialAd
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
 
 @Composable
-fun BannerAdView(adUnitId: String) {
+fun BannerAdView(adUnitId: String, onAdLoaded: () -> Unit, onAdFailed: () -> Unit) {
     AndroidView(
         modifier = Modifier.fillMaxWidth(),
         factory = { context ->
@@ -27,9 +27,11 @@ fun BannerAdView(adUnitId: String) {
                 adListener = object : AdListener() {
                     override fun onAdFailedToLoad(error: LoadAdError) {
                         Log.e("AdMob", "Ad failed to load: ${error.message}")
+                        onAdFailed()
                     }
                     override fun onAdLoaded() {
                         Log.d("AdMob", "Ad loaded successfully")
+                        onAdLoaded()
                     }
                 }
                 loadAd(AdRequest.Builder().build())
@@ -66,4 +68,61 @@ fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.findActivity()
     else -> null
+}
+private var sharedInterstitialAd: InterstitialAd? = null
+private var gameCounter = 0
+
+fun preloadInterstitialAd(
+    context: Context,
+    adUnitId: String
+) {
+    loadInterstitialAd(
+        context = context,
+        adUnitId = adUnitId,
+        onAdLoaded = { ad ->
+            sharedInterstitialAd = ad
+        },
+        onAdFailedToLoad = {
+            sharedInterstitialAd = null
+        }
+    )
+}
+
+fun showInterstitialAd(
+    activity: Activity,
+    adUnitId: String,
+    onDismiss: () -> Unit
+) {
+    val ad = sharedInterstitialAd
+
+    if (ad == null) {
+        preloadInterstitialAd(activity, adUnitId)
+        onDismiss()
+        return
+    }
+
+    ad.fullScreenContentCallback =
+        object : com.google.android.gms.ads.FullScreenContentCallback() {
+
+            override fun onAdDismissedFullScreenContent() {
+                sharedInterstitialAd = null
+                preloadInterstitialAd(activity, adUnitId)
+                onDismiss()
+            }
+
+            override fun onAdFailedToShowFullScreenContent(
+                error: com.google.android.gms.ads.AdError
+            ) {
+                sharedInterstitialAd = null
+                preloadInterstitialAd(activity, adUnitId)
+                onDismiss()
+            }
+        }
+
+    ad.show(activity)
+}
+
+fun shouldShowGameEndAd(): Boolean {
+    gameCounter++
+    return gameCounter % 3 == 0
 }

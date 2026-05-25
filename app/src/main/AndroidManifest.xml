@@ -18,12 +18,11 @@
         <!-- Using the hardcoded App ID (with the ~) as required by AdMob -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-3724884063614893~9661467286" />
+            android:value="ca-app-pub-3724884063614893~9661467286"/>
 
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:label="@string/app_name"
             android:theme="@style/Theme.TicTacToW">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

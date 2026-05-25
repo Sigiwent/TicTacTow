@@ -1,5 +1,6 @@
 package com.bytespath.tictactow
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -38,6 +39,10 @@ fun HomeScreen(
     var player2 by remember { mutableStateOf(initialPlayer2) }
     var color1 by remember { mutableStateOf(Color(initialColor1)) }
     var color2 by remember { mutableStateOf(Color(initialColor2)) }
+    
+    // Set to true so the AdView is created and starts loading immediately.
+    // If it fails, the onAdFailed callback will hide it.
+    var isBannerVisible by remember { mutableStateOf(true) }
 
     val themeBgColor = Color(appBgColor)
     val themeContentColor = Color(appContentColor)
@@ -45,8 +50,8 @@ fun HomeScreen(
     val bgColor = if (isDarkMode) Color.Black else themeBgColor
     val cardBg = if (isDarkMode) Color(0xFF1E1E1E) else Color.White
 
-    // Google Test Ad Unit ID for Banners
-    val bannerAdUnitId = "ca-app-pub-3940256099942544/6300978111"
+    // Final Production Banner Ad Unit ID
+    val bannerAdUnitId = "ca-app-pub-3724884063614893/2290731388"
 
     Scaffold(
         containerColor = Color.Transparent
@@ -188,15 +193,21 @@ fun HomeScreen(
                 
                 Spacer(modifier = Modifier.height(24.dp))
 
-                // Banner Ad Integration
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(60.dp)
-                        .background(cardBg.copy(alpha = 0.5f), RoundedCornerShape(8.dp)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    BannerAdView(adUnitId = bannerAdUnitId)
+                // Banner Ad Integration with Error Handling
+                AnimatedVisibility(visible = isBannerVisible) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(60.dp)
+                            .background(cardBg.copy(alpha = 0.5f), RoundedCornerShape(8.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        BannerAdView(
+                            adUnitId = bannerAdUnitId,
+                            onAdLoaded = { isBannerVisible = true },
+                            onAdFailed = { isBannerVisible = false }
+                        )
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))

@@ -3,13 +3,16 @@ package com.bytespath.tictactow
 import android.content.Context
 import android.content.SharedPreferences
 import android.graphics.Color
+import androidx.annotation.Keep
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
+import com.google.gson.annotations.SerializedName
 
+@Keep
 data class PlayerScore(
-    val name: String,
-    val wins: Int = 0,
-    val totalGames: Int = 0
+    @SerializedName("name") val name: String,
+    @SerializedName("wins") val wins: Int = 0,
+    @SerializedName("totalGames") val totalGames: Int = 0
 ) {
     val winPercentage: Float
         get() = if (totalGames > 0) (wins.toFloat() / totalGames) * 100 else 0f
@@ -34,7 +37,6 @@ class GameDataStore(context: Context) {
     }
 
     fun getPlayerColors(): Pair<Int, Int> {
-        // Default Blue and Red
         val c1 = prefs.getInt("player1_color", Color.BLUE)
         val c2 = prefs.getInt("player2_color", Color.RED)
         return c1 to c2
@@ -46,8 +48,7 @@ class GameDataStore(context: Context) {
 
     fun getAppThemeColors(): Pair<Int, Int> {
         val defaultBg = -4464897 // 0xFFBBDEFB
-        val defaultContent = -10066330 // 0xFF6650A6 (approx Purple40) or Material default
-        // Let's use a safe default blueish
+        val defaultContent = -10066330 // 0xFF6650A6
         val bg = prefs.getInt("app_bg_color", defaultBg)
         val content = prefs.getInt("app_content_color", defaultContent)
         return bg to content
@@ -69,7 +70,6 @@ class GameDataStore(context: Context) {
             }
         }
 
-        // Update both players participation
         updateScore(player1Name, winnerName == player1Name)
         updateScore(player2Name, winnerName == player2Name)
 
@@ -78,9 +78,13 @@ class GameDataStore(context: Context) {
     }
 
     fun getScores(): List<PlayerScore> {
-        val json = prefs.getString("scores_json", null) ?: return emptyList()
-        val type = object : TypeToken<List<PlayerScore>>() {}.type
-        return gson.fromJson(json, type)
+        return try {
+            val json = prefs.getString("scores_json", null) ?: return emptyList()
+            val type = object : TypeToken<List<PlayerScore>>() {}.type
+            gson.fromJson<List<PlayerScore>>(json, type) ?: emptyList()
+        } catch (e: Exception) {
+            emptyList()
+        }
     }
 
     fun clearScores() {
@@ -92,15 +96,7 @@ class GameDataStore(context: Context) {
     }
 
     fun isDarkMode(): Boolean {
-        return prefs.getBoolean("dark_mode", false) // Default false (Light)
-    }
-
-    fun setSoundMuted(muted: Boolean) {
-        prefs.edit().putBoolean("sound_muted", muted).apply()
-    }
-
-    fun isSoundMuted(): Boolean {
-        return prefs.getBoolean("sound_muted", false)
+        return prefs.getBoolean("dark_mode", false)
     }
 
     fun setTwoPlayerMode(enabled: Boolean) {

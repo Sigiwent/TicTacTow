@@ -19,24 +19,23 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.bytespath.tictactow.ui.theme.TicTacToWTheme
 import com.google.android.gms.ads.MobileAds
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    private val viewModel: GameViewModel by viewModels()
+    companion object {
+        private const val INTERSTITIAL_AD_UNIT = "ca-app-pub-3724884063614893/2290731388"
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         
-        // Initialize the Mobile Ads SDK
-        CoroutineScope(Dispatchers.IO).launch {
-            MobileAds.initialize(this@MainActivity) {}
-        }
-
         enableEdgeToEdge()
-        
-        val viewModel: GameViewModel by viewModels()
-        
+        MobileAds.initialize(this@MainActivity) {
+            preloadInterstitialAd(
+                this@MainActivity,
+                INTERSTITIAL_AD_UNIT
+            )
+        }
         setContent {
             val isDarkMode by viewModel.isDarkMode.collectAsState()
             val isTwoPlayerMode by viewModel.isTwoPlayerMode.collectAsState()
@@ -77,8 +76,10 @@ class MainActivity : ComponentActivity() {
                                     navController.navigate("game/$player1/$player2/$color1/$color2/$isSinglePlayer")
                                 },
                                 onViewScoreboard = {
-                                    navController.navigate("scoreboard")
-                                },
+                                    showInterstitialAd(this@MainActivity, INTERSTITIAL_AD_UNIT) {
+                                        navController.navigate("scoreboard")
+                                    }
+                                                                                                },
                                 onOpenSettings = { navController.navigate("settings") }
                             )
                         }
@@ -128,12 +129,20 @@ class MainActivity : ComponentActivity() {
                                 appContentColor = appThemeColors.second,
                                 onGameEnd = { winner ->
                                     viewModel.recordGameResult(winner, p1, p2)
+
+                                    if (shouldShowGameEndAd()) {
+                                        showInterstitialAd(this@MainActivity, INTERSTITIAL_AD_UNIT) {}
+                                    }
                                 },
                                 onGoToScoreboard = {
-                                    navController.navigate("scoreboard")
-                                },
+                                    showInterstitialAd(this@MainActivity, INTERSTITIAL_AD_UNIT) {
+                                        navController.navigate("scoreboard")
+                                    }
+                                                   },
                                 onBack = {
-                                    navController.popBackStack()
+                                    showInterstitialAd(this@MainActivity, INTERSTITIAL_AD_UNIT) {
+                                        navController.popBackStack()
+                                    }
                                 }
                             )
                         }
