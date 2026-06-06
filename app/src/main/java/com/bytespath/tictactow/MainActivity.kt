@@ -2,6 +2,7 @@ package com.bytespath.tictactow
 
 import android.graphics.Color
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -19,23 +20,41 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.bytespath.tictactow.ui.theme.TicTacToWTheme
 import com.google.android.gms.ads.MobileAds
+import com.unity3d.ads.IUnityAdsInitializationListener
+import com.unity3d.ads.UnityAds
 
 class MainActivity : ComponentActivity() {
     private val viewModel: GameViewModel by viewModels()
+    
     companion object {
-        private const val INTERSTITIAL_AD_UNIT = "ca-app-pub-3724884063614893/2290731388"
+        private const val INTERSTITIAL_AD_UNIT = "ca-app-pub-3724884063614893/5172863833"
+        private const val UNITY_GAME_ID = "6124756"
+        private const val UNITY_PLACEMENT_ID = "Unity_TicTacTow_the_game_"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         
         enableEdgeToEdge()
+        
+        // Initialize Unity Ads
+        UnityAds.initialize(applicationContext, UNITY_GAME_ID, false, object : IUnityAdsInitializationListener {
+            override fun onInitializationComplete() {
+                Log.d("UnityAds", "Unity Ads Initialization Complete")
+            }
+            override fun onInitializationFailed(error: UnityAds.UnityAdsInitializationError?, message: String?) {
+                Log.e("UnityAds", "Unity Ads Initialization Failed: $message")
+            }
+        })
+
+        // Initialize Google Mobile Ads
         MobileAds.initialize(this@MainActivity) {
             preloadInterstitialAd(
                 this@MainActivity,
                 INTERSTITIAL_AD_UNIT
             )
         }
+
         setContent {
             val isDarkMode by viewModel.isDarkMode.collectAsState()
             val isTwoPlayerMode by viewModel.isTwoPlayerMode.collectAsState()
@@ -79,7 +98,7 @@ class MainActivity : ComponentActivity() {
                                     showInterstitialAd(this@MainActivity, INTERSTITIAL_AD_UNIT) {
                                         navController.navigate("scoreboard")
                                     }
-                                                                                                },
+                                },
                                 onOpenSettings = { navController.navigate("settings") }
                             )
                         }
@@ -138,7 +157,7 @@ class MainActivity : ComponentActivity() {
                                     showInterstitialAd(this@MainActivity, INTERSTITIAL_AD_UNIT) {
                                         navController.navigate("scoreboard")
                                     }
-                                                   },
+                                },
                                 onBack = {
                                     showInterstitialAd(this@MainActivity, INTERSTITIAL_AD_UNIT) {
                                         navController.popBackStack()

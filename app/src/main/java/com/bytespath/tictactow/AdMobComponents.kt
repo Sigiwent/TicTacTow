@@ -3,10 +3,12 @@ package com.bytespath.tictactow
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.util.DisplayMetrics
 import android.util.Log
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import com.google.android.gms.ads.AdListener
 import com.google.android.gms.ads.AdRequest
@@ -18,19 +20,22 @@ import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
 
 @Composable
 fun BannerAdView(adUnitId: String, onAdLoaded: () -> Unit, onAdFailed: () -> Unit) {
+    val context = LocalContext.current
     AndroidView(
         modifier = Modifier.fillMaxWidth(),
-        factory = { context ->
-            AdView(context).apply {
-                setAdSize(AdSize.BANNER)
+        factory = { ctx ->
+            AdView(ctx).apply {
+                // Implementing Anchored Adaptive Banner as per Google's best practices
+                val adSize = getAdaptiveAdSize(ctx)
+                setAdSize(adSize)
                 this.adUnitId = adUnitId
                 adListener = object : AdListener() {
                     override fun onAdFailedToLoad(error: LoadAdError) {
-                        Log.e("AdMob", "Ad failed to load: ${error.message}")
+                        Log.e("AdMob", "Banner failed to load: ${error.message}")
                         onAdFailed()
                     }
                     override fun onAdLoaded() {
-                        Log.d("AdMob", "Ad loaded successfully")
+                        Log.d("AdMob", "Banner loaded successfully")
                         onAdLoaded()
                     }
                 }
@@ -38,6 +43,14 @@ fun BannerAdView(adUnitId: String, onAdLoaded: () -> Unit, onAdFailed: () -> Uni
             }
         }
     )
+}
+
+private fun getAdaptiveAdSize(context: Context): AdSize {
+    val displayMetrics: DisplayMetrics = context.resources.displayMetrics
+    val adWidthPixels = displayMetrics.widthPixels
+    val density = displayMetrics.density
+    val adWidth = (adWidthPixels / density).toInt()
+    return AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(context, adWidth)
 }
 
 fun loadInterstitialAd(
@@ -69,6 +82,7 @@ fun Context.findActivity(): Activity? = when (this) {
     is ContextWrapper -> baseContext.findActivity()
     else -> null
 }
+
 private var sharedInterstitialAd: InterstitialAd? = null
 private var gameCounter = 0
 
